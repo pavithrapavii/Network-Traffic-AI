@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <h2>GenAI Explanation History</h2>
+    <table>
+        <tr><th>Batch</th><th>Label</th><th>Confidence</th><th>Distance</th><th>Explanation</th></tr>
+        {% for p in preds %}
+        <tr><td>{{ p.batch_id }}</td><td>{{ p.predicted_label }}</td><td>{{ p.confidence }}</td><td>{{ p.mahalanobis_distance }}</td><td>{{ p.explanation }}</td></tr>
+        {% else %}
+        <tr><td colspan="5">No explanations recorded yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

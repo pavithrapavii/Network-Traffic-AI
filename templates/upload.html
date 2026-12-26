@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <h2>Upload CIC-IDS2017 CSV Dataset</h2>
+    <form id="uploadForm">
+        <input type="file" id="csvFile" accept=".csv" required>
+        <button type="submit">Upload & Inspect</button>
+    </form>
+    <pre id="uploadOut">Ready to upload...</pre>
+</div>
+<div class="card">
+    <h3>Available Datasets</h3>
+    <ul>{% for f in files %}<li>{{ f }}</li>{% else %}<li>No CSV files uploaded yet.</li>{% endfor %}</ul>
+</div>
+<script>
+document.getElementById('uploadForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('file', document.getElementById('csvFile').files[0]);
+    document.getElementById('uploadOut').textContent = 'Uploading...';
+    const res = await fetch('/upload', { method: 'POST', body: fd });
+    document.getElementById('uploadOut').textContent = JSON.stringify(await res.json(), null, 2);
+};
+</script>
+{% endblock %}

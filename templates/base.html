@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceGuard AI — Open-World Network Traffic</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="/dashboard" class="brand">
+            <span class="brand-dot-logo"></span>
+            <span class="brand-name">TraceGuard</span>
+            <span class="brand-pill">AI</span>
+        </a>
+
+        <nav class="nav-links">
+            <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+            <a href="/upload" class="nav-link {% if request.path == '/upload' %}active{% endif %}">Datasets</a>
+            <a href="/training" class="nav-link {% if request.path == '/training' %}active{% endif %}">Train</a>
+            <a href="/prediction" class="nav-link {% if request.path == '/prediction' %}active{% endif %}">Predict</a>
+            <a href="/explanation" class="nav-link {% if request.path == '/explanation' %}active{% endif %}">Explanations</a>
+            <a href="/reports" class="nav-link {% if request.path == '/reports' %}active{% endif %}">Reports</a>
+        </nav>
+
+        <div class="top-actions">
+            <button type="button" class="cmd-trigger" onclick="openCmd()">Search <span class="kbd">Ctrl+K</span></button>
+            <button type="button" class="icon-btn" onclick="toggleTheme()" title="Switch Light / Dark Mode">◐</button>
+            <a href="/logout" class="btn-signout">Sign Out</a>
+        </div>
+    </div>
+</header>
+
+<main class="shell">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Quick Jump Command Palette (Ctrl + K) -->
+<div class="cmd-backdrop" id="cmdBackdrop" onclick="if(event.target===this) closeCmd()">
+    <div class="cmd-modal">
+        <input type="text" class="cmd-input" id="cmdInput" placeholder="Jump to any page or action..." oninput="filterCmd(this.value)">
+        <div class="cmd-list" id="cmdList">
+            <a href="/dashboard" class="cmd-item">Dashboard Overview <span>/dashboard</span></a>
+            <a href="/upload" class="cmd-item">Dataset Ingestion <span>/upload</span></a>
+            <a href="/training" class="cmd-item">Train SSL + MLP Model <span>/training</span></a>
+            <a href="/prediction" class="cmd-item">Predict &amp; UNKNOWN Detection <span>/prediction</span></a>
+            <a href="/explanation" class="cmd-item">GenAI Explanation Logs <span>/explanation</span></a>
+            <a href="/reports" class="cmd-item">Export Reports (CSV / JSON / PDF) <span>/reports</span></a>
+            <a href="javascript:toggleTheme();closeCmd();" class="cmd-item">Toggle Light / Dark Mode <span>UI</span></a>
+            <a href="/logout" class="cmd-item danger-item">Sign Out <span>/logout</span></a>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+if (localStorage.getItem('tg-theme') === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+}
+function toggleTheme() {
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
+    if (light) {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('tg-theme', 'dark');
+    } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem('tg-theme', 'light');
+    }
+}
+function openCmd() {
+    document.getElementById('cmdBackdrop').classList.add('open');
+    const inp = document.getElementById('cmdInput');
+    inp.value = '';
+    filterCmd('');
+    setTimeout(() => inp.focus(), 40);
+}
+function closeCmd() { document.getElementById('cmdBackdrop').classList.remove('open'); }
+function filterCmd(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('.cmd-item').forEach(el => {
+        el.style.display = el.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+    });
+}
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+    else if (e.key === 'Escape') { closeCmd(); }
+});
+</script>
+</body>
+</html>

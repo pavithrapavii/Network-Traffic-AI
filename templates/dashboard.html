@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="ticker">
+    <div class="ticker-group">
+        <span class="t-item"><span class="live-dot"></span>STATUS: <b>ONLINE</b></span>
+        <span class="t-item">MODEL: <b>DAE + SimCLR + MLP</b></span>
+        <span class="t-item">DETECTOR: <b>MAHALANOBIS 95%</b></span>
+        <span class="t-item">PRIVACY: <b>FLOW METADATA ONLY</b></span>
+    </div>
+    <span class="t-item">CLOCK: <b id="dashClock">--:--:--</b></span>
+</div>
+
+<div class="page-head">
+    <div>
+        <h1>Command Dashboard</h1>
+        <p>Real-time overview of datasets, SSL training runs, predictions, and reports.</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <a href="/training" class="btn btn-outline">Train Model</a>
+        <a href="/prediction" class="btn">Run Prediction →</a>
+    </div>
+</div>
+
+<div class="grid-4">
+    <div class="kpi-card">
+        <div class="kpi-label">Datasets Indexed</div>
+        <div class="kpi-val">{{ datasets|length }}</div>
+        <div class="kpi-sub">CIC-IDS2017 CSVs</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Training Runs</div>
+        <div class="kpi-val">{{ runs|length }}</div>
+        <div class="kpi-sub">Hybrid SSL + MLP</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Predictions Logged</div>
+        <div class="kpi-val">{{ preds|length }}</div>
+        <div class="kpi-sub">Open-world evaluated</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Reports Generated</div>
+        <div class="kpi-val">{{ reports|length }}</div>
+        <div class="kpi-sub">CSV · JSON · PDF</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+            <div>
+                <h3>Pipeline Activity</h3>
+                <p class="card-sub">Distribution of records stored in SQLite.</p>
+            </div>
+        </div>
+        <canvas id="activityChart" height="210"
+            data-datasets="{{ datasets|length }}"
+            data-runs="{{ runs|length }}"
+            data-preds="{{ preds|length }}"
+            data-reports="{{ reports|length }}"></canvas>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+        <div class="card-head">
+            <div>
+                <h3>Live Engine Stream</h3>
+                <p class="card-sub">Recent system events and pipeline states.</p>
+            </div>
+        </div>
+        <div class="stream-list" id="liveStream">
+            <div class="stream-row"><span><span class="tag">[READY]</span> SSL Encoder loaded</span><span class="mono-sm">CPU</span></div>
+            <div class="stream-row"><span><span class="tag">[AUTH]</span> Session active</span><span class="mono-sm">OK</span></div>
+            <div class="stream-row"><span><span class="tag">[OPEN]</span> Mahalanobis threshold armed</span><span class="mono-sm">95%</span></div>
+            <div class="stream-row"><span><span class="tag">[DB]</span> SQLite project store connected</span><span class="mono-sm">LIVE</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+    <div class="card-head">
+        <div>
+            <h3>Recent Training Runs</h3>
+            <p class="card-sub">Filterable history of model training runs and metrics.</p>
+        </div>
+        <input type="text" id="runSearch" placeholder="Filter by dataset or status..." oninput="filterRuns(this.value)" style="min-width:240px;margin:0;">
+    </div>
+    <div class="table-wrap">
+        <table id="runsTable">
+            <thead>
+                <tr><th>ID</th><th>Dataset</th><th>Status</th><th>Time</th><th>Metrics</th></tr>
+            </thead>
+            <tbody>
+                {% for r in runs %}
+                <tr>
+                    <td class="mono-sm">#{{ r.id }}</td>
+                    <td><b>{{ r.run_name }}</b></td>
+                    <td><span class="badge-known">{{ r.status }}</span></td>
+                    <td class="mono-sm">{{ r.training_time_sec }}s</td>
+                    <td><code class="mono-sm">{{ r.metrics_json }}</code></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="muted">No training runs yet. Go to Train to begin.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function tickClock() {
+    const el = document.getElementById('dashClock');
+    if (el) el.textContent = new Date().toLocaleTimeString('en-IN', { hour12: false });
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+function filterRuns(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('#runsTable tbody tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+}
+
+const actEl = document.getElementById('activityChart');
+if (actEl) {
+    const d = actEl.dataset;
+    new Chart(actEl, {
+        type: 'bar',
+        data: {
+            labels: ['Datasets', 'Training Runs', 'Predictions', 'Reports'],
+            datasets: [{
+                label: 'Count',
+                data: [Number(d.datasets) || 0, Number(d.runs) || 0, Number(d.preds) || 0, Number(d.reports) || 0],
+                backgroundColor: ['#10b981', '#34d399', '#059669', '#6ee7b7'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#8a8a93', font: { family: 'Inter', size: 12 } }, grid: { display: false } },
+                y: { ticks: { color: '#8a8a93' }, grid: { color: 'rgba(255,255,255,0.06)' }, beginAtZero: true }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

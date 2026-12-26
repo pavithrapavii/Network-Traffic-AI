@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero-grid">
+    <div>
+        <div class="hero-chip">● SELF-SUPERVISED ML · OPEN-WORLD AI · GENAI</div>
+        <h1>Privacy-Aware <span class="grad">Network Traffic</span> Intelligence</h1>
+        <p class="hero-desc">Classify known network flows and automatically isolate unfamiliar patterns as <b>UNKNOWN</b> using a fused Denoising Autoencoder + SimCLR encoder, calibrated Mahalanobis distance, and evidence-grounded explanations.</p>
+        <div class="hero-actions">
+            {% if session.get('user') %}
+                <a href="/dashboard" class="btn">Open Command Dashboard →</a>
+                <a href="/prediction" class="btn btn-outline">Run Live Prediction</a>
+            {% else %}
+                <a href="/login" class="btn">Launch Console →</a>
+                <a href="/login" class="btn btn-outline">Create Account</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="topo-box">
+        <canvas id="topoCanvas"></canvas>
+        <div class="topo-overlay">
+            <span>TOPOLOGY · <b>ACTIVE</b></span>
+            <span>ZERO PAYLOAD INSPECTION</span>
+        </div>
+    </div>
+</section>
+
+<section class="grid-4">
+    <div class="mod-card">
+        <span class="mod-step">MODULE 01</span>
+        <h3>Data Preprocessing</h3>
+        <p>Cleans CIC-IDS2017 CSV metadata, removes duplicates and infinities, and fits StandardScaler without leakage.</p>
+    </div>
+    <div class="mod-card">
+        <span class="mod-step">MODULE 02</span>
+        <h3>Hybrid SSL Fusion</h3>
+        <p>Combines Denoising Autoencoder reconstruction with SimCLR contrastive embeddings for robust representations.</p>
+    </div>
+    <div class="mod-card">
+        <span class="mod-step">MODULE 03</span>
+        <h3>Open-World Detection</h3>
+        <p>Deep MLP classifier paired with Mahalanobis prototype distance to flag unfamiliar traffic as UNKNOWN.</p>
+    </div>
+    <div class="mod-card">
+        <span class="mod-step">MODULE 04</span>
+        <h3>GenAI &amp; Reports</h3>
+        <p>Evidence-grounded plain-language explanations with instant CSV, JSON, and PDF report exports.</p>
+    </div>
+</section>
+
+<script>
+const c = document.getElementById('topoCanvas');
+if (c) {
+    const ctx = c.getContext('2d');
+    const resize = () => {
+        const dpr = window.devicePixelRatio || 1;
+        c.width = c.offsetWidth * dpr;
+        c.height = c.offsetHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const W = () => c.offsetWidth, H = () => c.offsetHeight;
+    const nodes = Array.from({ length: 18 }, (_, i) => ({
+        x: Math.random() * (W() - 50) + 25,
+        y: Math.random() * (H() - 70) + 25,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        core: i < 3
+    }));
+
+    function draw() {
+        ctx.clearRect(0, 0, W(), H());
+        const t = Date.now() * 0.0012;
+
+        for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+                const a = nodes[i], b = nodes[j];
+                const d = Math.hypot(a.x - b.x, a.y - b.y);
+                if (d < 130) {
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.strokeStyle = (a.core || b.core)
+                        ? `rgba(20, 184, 166, ${(1 - d / 130) * 0.55})`
+                        : `rgba(59, 130, 246, ${(1 - d / 130) * 0.35})`;
+                    ctx.lineWidth = (a.core || b.core) ? 1.3 : 0.8;
+                    ctx.stroke();
+
+                    // Animated packet pulse traveling along core links
+                    if (a.core && j % 3 === 0) {
+                        const p = (t + i * 0.3 + j * 0.2) % 1;
+                        ctx.beginPath();
+                        ctx.arc(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p, 2.2, 0, Math.PI * 2);
+                        ctx.fillStyle = '#5eead4';
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        nodes.forEach(n => {
+            n.x += n.vx; n.y += n.vy;
+            if (n.x < 16 || n.x > W() - 16) n.vx *= -1;
+            if (n.y < 16 || n.y > H() - 50) n.vy *= -1;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.core ? 4.8 : 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = n.core ? '#14b8a6' : '#60a5fa';
+            ctx.fill();
+            if (n.core) {
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(20, 184, 166, 0.32)';
+                ctx.stroke();
+            }
+        });
+        requestAnimationFrame(draw);
+    }
+    draw();
+}
+</script>
+{% endblock %}

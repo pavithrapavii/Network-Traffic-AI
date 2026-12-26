@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — NetFlow AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+<div class="auth-split">
+    <!-- Left visual panel -->
+    <section class="auth-visual">
+        <canvas id="authCanvas"></canvas>
+        <div class="auth-visual-inner">
+            <div class="brand" style="margin-bottom:28px;">
+                <span class="brand-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+                        <line x1="10.5" y1="7.5" x2="6.5" y2="16.5"/><line x1="13.5" y1="7.5" x2="17.5" y2="16.5"/><line x1="8" y1="19" x2="16" y2="19"/>
+                    </svg>
+                </span>
+                <span style="color:#fff;">NetFlow AI</span>
+                <span class="brand-badge">PRO</span>
+            </div>
+            <h1>Privacy-Aware <span class="grad">Open-World</span> Traffic Intelligence</h1>
+            <p>Self-supervised DAE + SimCLR representation learning, Mahalanobis UNKNOWN detection, and evidence-grounded explanations in one unified command center.</p>
+            <div class="auth-stats">
+                <div class="auth-stat"><b>4</b><span>AI Modules</span></div>
+                <div class="auth-stat"><b>95%</b><span>Threshold Cal.</span></div>
+                <div class="auth-stat"><b>0%</b><span>Payload Read</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Right form panel -->
+    <section class="auth-form-panel">
+        <div class="auth-card">
+            <div class="auth-badge">SESSION PROTECTED · 10M AUTO-TIMEOUT</div>
+            <h2 style="margin:0 0 6px;">Welcome back</h2>
+            <p class="muted" style="margin:0 0 18px;">Sign in to access datasets, SSL training, and live prediction tools.</p>
+
+            {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+            {% endif %}
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for cat, msg in messages %}
+                <div class="alert alert-{{ 'success' if cat == 'success' else 'error' }}">{{ msg }}</div>
+              {% endfor %}
+            {% endwith %}
+
+            <div class="tabs">
+                <button type="button" class="tab-btn active" onclick="showTab('signin', this)">Sign In</button>
+                <button type="button" class="tab-btn" onclick="showTab('signup', this)">Create Account</button>
+            </div>
+
+            <form id="signin" method="POST" action="/login" class="auth-form">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="Enter username" required>
+                <label>Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="loginPw" name="password" placeholder="Enter password" required>
+                    <button type="button" class="pw-toggle" onclick="togglePw('loginPw', this)">Show</button>
+                </div>
+                <button type="submit" class="btn btn-full">Sign In Securely →</button>
+            </form>
+
+            <form id="signup" method="POST" action="/register" class="auth-form" style="display:none;">
+                <label>New Username</label>
+                <input type="text" name="username" placeholder="Choose a username" required>
+                <label>New Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="regPw" name="password" placeholder="Minimum 4 characters" required>
+                    <button type="button" class="pw-toggle" onclick="togglePw('regPw', this)">Show</button>
+                </div>
+                <button type="submit" class="btn btn-full">Create Account</button>
+            </form>
+
+            <p class="hint">Protected by salted password hashing &amp; inactivity auto-logout.</p>
+        </div>
+    </section>
+</div>
+
+<script>
+function showTab(id, btn) {
+    document.getElementById('signin').style.display = id === 'signin' ? 'flex' : 'none';
+    document.getElementById('signup').style.display = id === 'signup' ? 'flex' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+function togglePw(id, btn) {
+    const el = document.getElementById(id);
+    const show = el.type === 'password';
+    el.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+}
+// Animated network mesh on left auth panel
+const c = document.getElementById('authCanvas');
+if (c) {
+    const ctx = c.getContext('2d');
+    const resize = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
+    resize(); window.addEventListener('resize', resize);
+    const pts = Array.from({ length: 30 }, () => ({
+        x: Math.random() * c.width, y: Math.random() * c.height,
+        vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45
+    }));
+    function loop() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        pts.forEach((p, i) => {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0 || p.x > c.width) p.vx *= -1;
+            if (p.y < 0 || p.y > c.height) p.vy *= -1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8'; ctx.fill();
+            for (let j = i + 1; j < pts.length; j++) {
+                const q = pts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+                if (d < 130) {
+                    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+                    ctx.strokeStyle = `rgba(20,184,166,${(1 - d / 130) * 0.35})`;
+                    ctx.lineWidth = 0.8; ctx.stroke();
+                }
+            }
+        });
+        requestAnimationFrame(loop);
+    }
+    loop();
+}
+</script>
+</body>
+</html>

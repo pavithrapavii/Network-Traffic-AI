@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <h2>Train Hybrid SSL + MLP + Open-World Model</h2>
+    <label>Dataset:
+        <select id="datasetSel">{% for f in files %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</select>
+    </label>
+    <label>SSL Epochs: <input type="number" id="sslEp" value="5" min="1" max="50"></label>
+    <label>MLP Epochs: <input type="number" id="clfEp" value="10" min="1" max="50"></label>
+    <label>Sample Rows (optional): <input type="number" id="sampleRows" value="5000"></label>
+    <button onclick="startTrain()">Start Training</button>
+    <pre id="trainOut">Click Start Training to run the full pipeline...</pre>
+</div>
+<script>
+async function startTrain() {
+    document.getElementById('trainOut').textContent = 'Training on CPU... please wait.';
+    const payload = {
+        filename: document.getElementById('datasetSel').value,
+        epochs_ssl: parseInt(document.getElementById('sslEp').value),
+        epochs_clf: parseInt(document.getElementById('clfEp').value),
+        sample_rows: parseInt(document.getElementById('sampleRows').value) || null
+    };
+    const res = await postJSON('/training', payload);
+    document.getElementById('trainOut').textContent = JSON.stringify(res, null, 2);
+}
+</script>
+{% endblock %}

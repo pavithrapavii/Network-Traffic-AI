@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+    <h2>Run Traffic Prediction & UNKNOWN Detection</h2>
+    <form id="predForm">
+        <input type="file" id="predFile" accept=".csv" required>
+        <button type="submit">Predict & Explain</button>
+    </form>
+    <div id="dlLinks" style="margin-top:12px;"></div>
+    <table id="predTable">
+        <thead><tr><th>Row</th><th>Prediction</th><th>Confidence</th><th>Distance</th><th>Threshold</th><th>Explanation</th></tr></thead>
+        <tbody></tbody>
+    </table>
+</div>
+<script>
+document.getElementById('predForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('file', document.getElementById('predFile').files[0]);
+    const res = await fetch('/prediction', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    document.getElementById('dlLinks').innerHTML =
+        `<a class="btn" href="/download/${data.downloads.csv}">Download CSV</a> ` +
+        `<a class="btn" href="/download/${data.downloads.json}">Download JSON</a> ` +
+        `<a class="btn" href="/download/${data.downloads.pdf}">Download PDF</a>`;
+    const tbody = document.querySelector('#predTable tbody');
+    tbody.innerHTML = '';
+    data.results.slice(0, 50).forEach(r => {
+        const badge = r.is_unknown ? 'badge-unknown' : 'badge-known';
+        tbody.innerHTML += `<tr><td>${r.row_index}</td><td><span class="${badge}">${r.predicted_label}</span></td><td>${r.confidence}</td><td>${r.mahalanobis_distance}</td><td>${r.threshold}</td><td>${r.explanation}</td></tr>`;
+    });
+};
+</script>
+{% endblock %}
